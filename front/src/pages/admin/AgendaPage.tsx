@@ -26,7 +26,7 @@ import { NovoAgendamentoDialog } from "@/components/agenda/NovoAgendamentoDialog
 import { DetalhesAgendamentoDialog } from "@/components/agenda/DetalhesAgendamentoDialog"
 import { getAgendaDay, getAgendaRange, getAgendamento, patchAgendamentoStatus } from "@/api/admin/agenda"
 import { cn } from "@/lib/utils"
-import type { AgendaListResponse, Agendamento } from "@/types/agenda"
+import { rotuloConfirmacaoCliente, type AgendaListResponse, type Agendamento } from "@/types/agenda"
 
 type ViewMode = "dia" | "semana" | "mes"
 
@@ -75,6 +75,7 @@ function AgendamentoCard({ item, showDate, onDetalhes, onCancelar }: Agendamento
   const inicio = formatTime(item.data_hora_inicio)
   const fim = formatTime(item.data_hora_fim)
   const isCancelado = item.status === "CANCELADO"
+  const confirmacao = rotuloConfirmacaoCliente(item.confirmacao_cliente)
 
   return (
     <div className={cn("flex gap-4 py-4 border-b border-border last:border-0", isCancelado && "opacity-50")}>
@@ -101,6 +102,7 @@ function AgendamentoCard({ item, showDate, onDetalhes, onCancelar }: Agendamento
                 ? ` (${item.servico.incrementos!.map((i) => i.nome).join(" + ")})`
                 : ""}
             </p>
+            {confirmacao && <p className="text-xs text-muted-foreground">{confirmacao}</p>}
           </div>
           <StatusChip status={item.status} />
         </div>

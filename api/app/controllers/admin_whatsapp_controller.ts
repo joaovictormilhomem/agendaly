@@ -1,7 +1,10 @@
+import Configuracao from '#models/configuracao'
 import User from '#models/user'
 import WhatsappMensagem from '#models/whatsapp_mensagem'
 import WhatsappBridgeService from '#services/whatsapp_bridge_service'
+import { confirmacaoHorasValidator } from '#validators/confirmacao_cliente'
 import type { HttpContext } from '@adonisjs/core/http'
+import crypto from 'node:crypto'
 
 const bridge = new WhatsappBridgeService()
 
@@ -30,12 +33,16 @@ export default class AdminWhatsappController {
     const user = await findUserAndAuthorize(params.slug, authJwt, response)
     if (!user) return
 
+    const config = await Configuracao.findBy('userId', user.id)
+    const confirmacaoHoras = config?.confirmacaoClienteHoras ?? null
+
     if (!bridge.isEnabled()) {
       return response.ok({
         habilitado_no_servidor: false,
         state: 'disabled',
         qr_data_url: null as string | null,
         error: null as string | null,
+        confirmacao_horas: confirmacaoHoras,
       })
     }
 
@@ -45,7 +52,26 @@ export default class AdminWhatsappController {
       state: s!.state,
       qr_data_url: s!.qr_data_url,
       error: s!.error,
+      confirmacao_horas: confirmacaoHoras,
     })
+  }
+
+  /**
+   * PATCH /api/admin/:slug/whatsapp/confirmacao
+   * Null desliga o pedido. Número é a antecedência em horas (1–168).
+   */
+  async updateConfirmacao({ params, request, authJwt, response }: HttpContext) {
+    const user = await findUserAndAuthorize(params.slug, authJwt, response)
+    if (!user) return
+
+    const body = await request.validateUsing(confirmacaoHorasValidator)
+    const config = await Configuracao.firstOrCreate(
+      { userId: user.id },
+      { id: crypto.randomUUID(), userId: user.id }
+    )
+    config.confirmacaoClienteHoras = body.horas
+    await config.save()
+    return response.ok({ horas: config.confirmacaoClienteHoras })
   }
 
   /**

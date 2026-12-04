@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { StatusChip } from "@/components/shared/StatusChip"
 import { patchAgendamentoStatus } from "@/api/admin/agenda"
-import type { AgendaListResponse, Agendamento } from "@/types/agenda"
+import { rotuloConfirmacaoCliente, type AgendaListResponse, type Agendamento } from "@/types/agenda"
 
 interface Props {
   agendamento: Agendamento | null
@@ -72,6 +72,7 @@ export function DetalhesAgendamentoDialog({ agendamento, open, onOpenChange, slu
   const fim = new Date(agendamento.data_hora_fim)
   const dateLabel = format(inicio, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })
   const timeLabel = `${format(inicio, "HH:mm")} – ${format(fim, "HH:mm")}`
+  const confirmacao = rotuloConfirmacaoCliente(agendamento.confirmacao_cliente)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -118,6 +119,7 @@ export function DetalhesAgendamentoDialog({ agendamento, open, onOpenChange, slu
             {agendamento.cliente_email && (
               <Detail icon={Mail} label="E-mail" value={agendamento.cliente_email} />
             )}
+            {confirmacao && <Detail icon={CheckCircle2} label="Confirmação do cliente" value={confirmacao} />}
           </div>
         </div>
 

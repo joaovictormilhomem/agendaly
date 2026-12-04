@@ -165,4 +165,24 @@ export default class NotificacaoAgendamentoService {
     await this.registrarEDisparar(agendamento, 'cancelado', corpo)
     logger.info({ agendamentoId: agendamento.id }, '[notificacao] cancelamento')
   }
+
+  /**
+   * Pedido para o cliente confirmar ou cancelar, horas antes do horário.
+   */
+  async solicitarConfirmacaoCliente(agendamento: Agendamento) {
+    if (!agendamento.confirmacaoToken) return
+    await agendamento.load('servico')
+    await agendamento.load('incrementos', (q) => q.preload('adicionais'))
+    const nomeProf = await this.nomeProfissionalParaCliente(agendamento)
+    const quando = formatarDataHoraLocal(agendamento.dataHoraInicio.toISO()!)
+    const servico = descricaoServico(agendamento)
+    const corpo = `Olá, ${agendamento.clienteNome}!\n\nSeu horário com *${nomeProf}* está chegando.\n\n📅 *${quando}*\n✨ ${servico}\n\nResponda *1* para confirmar ou *2* para cancelar.`
+    await this.registrarEDisparar(agendamento, 'confirmacao_cliente', corpo)
+    logger.info({ agendamentoId: agendamento.id }, '[notificacao] pedido de confirmação do cliente')
+  }
+
+  /** Resposta automática depois que o cliente confirma ou cancela pelo WhatsApp. */
+  async responderConfirmacaoCliente(agendamento: Agendamento, corpo: string) {
+    await this.registrarEDisparar(agendamento, 'confirmacao_resposta', corpo)
+  }
 }

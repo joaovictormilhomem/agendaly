@@ -229,7 +229,13 @@ export const adminHandlers = [
       state: "disconnected",
       qr_data_url: null,
       error: null,
+      confirmacao_horas: null,
     })
+  }),
+
+  http.patch("*/api/admin/:slug/whatsapp/confirmacao", async ({ request }) => {
+    const body = (await request.json()) as { horas: number | null }
+    return HttpResponse.json({ horas: body.horas })
   }),
 
   http.post("*/api/admin/:slug/whatsapp/conectar", () => {

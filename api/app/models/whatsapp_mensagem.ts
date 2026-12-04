@@ -4,7 +4,12 @@ import { DateTime } from 'luxon'
 import Agendamento from '#models/agendamento'
 import User from '#models/user'
 
-export type WhatsappMensagemContexto = 'agendamento_criado' | 'confirmado_admin' | 'cancelado'
+export type WhatsappMensagemContexto =
+  | 'agendamento_criado'
+  | 'confirmado_admin'
+  | 'cancelado'
+  | 'confirmacao_cliente'
+  | 'confirmacao_resposta'
 export type WhatsappMensagemStatus = 'pendente' | 'enviado' | 'falhou'
 
 export default class WhatsappMensagem extends BaseModel {

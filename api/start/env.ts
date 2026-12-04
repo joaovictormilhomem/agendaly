@@ -21,6 +21,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // App
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
+  /** Origem do front nos links de confirmação enviados ao cliente. Se vazio, usa o primeiro CORS_ORIGIN. */
+  FRONT_URL: Env.schema.string.optional({ format: 'url', tld: false }),
   CORS_ORIGIN: Env.schema.string.optional(),
 
   // Database

@@ -9,6 +9,7 @@ export type WhatsappSessionPayload = {
 
 export type WhatsappStatusResponse = WhatsappSessionPayload & {
   habilitado_no_servidor: boolean
+  confirmacao_horas: number | null
 }
 
 export async function getWhatsappStatus(slug: string): Promise<WhatsappStatusResponse> {
@@ -23,6 +24,13 @@ export async function postWhatsappConectar(slug: string): Promise<WhatsappSessio
 
 export async function postWhatsappDesconectar(slug: string): Promise<void> {
   await apiClient.post(`/api/admin/${slug}/whatsapp/desconectar`)
+}
+
+export async function patchWhatsappConfirmacao(slug: string, horas: number | null): Promise<{ horas: number | null }> {
+  const { data } = await apiClient.patch<{ horas: number | null }>(`/api/admin/${slug}/whatsapp/confirmacao`, {
+    horas,
+  })
+  return data
 }
 
 export async function getWhatsappMensagens(slug: string, page = 1): Promise<WhatsappMensagensResponse> {

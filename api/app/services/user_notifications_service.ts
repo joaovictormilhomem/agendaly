@@ -5,7 +5,11 @@ export async function createUserNotification(
   trx: TransactionClientContract,
   event: {
     userId: string
-    kind: 'BOOKING_CREATED' | 'SUPPORT_STATUS_CHANGED'
+    kind:
+      | 'BOOKING_CREATED'
+      | 'SUPPORT_STATUS_CHANGED'
+      | 'BOOKING_CLIENT_CONFIRMED'
+      | 'BOOKING_CLIENT_CANCELLED'
     targetId: string
     description: string
   }

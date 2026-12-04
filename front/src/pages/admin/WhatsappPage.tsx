@@ -3,16 +3,21 @@ import { useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
+import { isAxiosError } from "axios"
 import { toast } from "sonner"
 import { RefreshCw } from "lucide-react"
 
 import {
   getWhatsappMensagens,
   getWhatsappStatus,
+  patchWhatsappConfirmacao,
   postWhatsappConectar,
   postWhatsappDesconectar,
 } from "@/api/admin/whatsapp"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,6 +37,89 @@ const contextoLabel: Record<WhatsappMensagemContexto, string> = {
   agendamento_criado: "Pedido recebido",
   confirmado_admin: "Confirmação",
   cancelado: "Cancelamento",
+  confirmacao_cliente: "Pedido de confirmação",
+  confirmacao_resposta: "Resposta ao cliente",
+}
+
+function mensagemSalvar(err: unknown) {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as { message?: string; errors?: { message?: string }[] } | undefined
+    return data?.errors?.[0]?.message ?? data?.message ?? "Não foi possível salvar a confirmação."
+  }
+  return "Não foi possível salvar a confirmação."
+}
+
+function ConfirmacaoClienteCard({ slug, horas }: { slug: string; horas: number | null }) {
+  const queryClient = useQueryClient()
+  const [ativo, setAtivo] = useState(horas != null && horas > 0)
+  const [valor, setValor] = useState(horas && horas > 0 ? String(horas) : "24")
+
+  useEffect(() => {
+    setAtivo(horas != null && horas > 0)
+    if (horas && horas > 0) setValor(String(horas))
+  }, [horas])
+
+  const salvar = useMutation({
+    mutationFn: (proxima: number | null) => patchWhatsappConfirmacao(slug, proxima),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["whatsapp-status", slug], (atual: { confirmacao_horas?: number | null } | undefined) =>
+        atual ? { ...atual, confirmacao_horas: data.horas } : atual
+      )
+      toast.success(data.horas ? "O cliente vai receber o pedido de confirmação." : "Pedido de confirmação desligado.")
+    },
+    onError: (err) => toast.error(mensagemSalvar(err)),
+  })
+
+  function enviar() {
+    if (!ativo) {
+      salvar.mutate(null)
+      return
+    }
+    const horasInformadas = Number(valor)
+    if (!Number.isInteger(horasInformadas) || horasInformadas < 1 || horasInformadas > 168) {
+      toast.error("Informe um número inteiro de 1 a 168 horas.")
+      return
+    }
+    salvar.mutate(horasInformadas)
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Confirmação do cliente</CardTitle>
+        <CardDescription>
+          O cliente recebe uma mensagem no WhatsApp e responde 1 para confirmar ou 2 para cancelar.
+          O envio acontece quando falta o número de horas que você definir.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="confirmacao-ativa">Pedir confirmação antes do horário</Label>
+          <Switch id="confirmacao-ativa" checked={ativo} onCheckedChange={setAtivo} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="confirmacao-horas">Horas de antecedência</Label>
+          <Input
+            id="confirmacao-horas"
+            type="number"
+            min={1}
+            max={168}
+            step={1}
+            inputMode="numeric"
+            disabled={!ativo}
+            value={valor}
+            onChange={(event) => setValor(event.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Exemplo: 24 envia a mensagem um dia antes. O cliente responde na própria conversa.
+          </p>
+        </div>
+        <Button type="button" disabled={salvar.isPending} onClick={enviar}>
+          {salvar.isPending ? "Salvando…" : "Salvar"}
+        </Button>
+      </CardContent>
+    </Card>
+  )
 }
 
 const statusLabel: Record<WhatsappMensagemStatus, { label: string; className: string }> = {
@@ -211,6 +299,8 @@ export function WhatsappPage() {
           )}
         </CardContent>
       </Card>
+
+      {data && <ConfirmacaoClienteCard slug={slug} horas={data.confirmacao_horas ?? null} />}
 
       <section className="space-y-4">
         <div>

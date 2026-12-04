@@ -42,6 +42,16 @@ export default class Agendamento extends BaseModel {
   declare statusConfirmacao: string | null
 
   @column()
+  declare confirmacaoToken: string | null
+
+  @column.dateTime()
+  declare confirmacaoSolicitadaEm: DateTime | null
+
+  /** Resposta do cliente final: confirmado ou cancelado. */
+  @column()
+  declare confirmacaoCliente: 'confirmado' | 'cancelado' | null
+
+  @column()
   declare notasInternas: string | null
 
   @column.dateTime({ autoCreate: true })

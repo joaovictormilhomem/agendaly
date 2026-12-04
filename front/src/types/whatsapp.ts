@@ -1,4 +1,9 @@
-export type WhatsappMensagemContexto = "agendamento_criado" | "confirmado_admin" | "cancelado"
+export type WhatsappMensagemContexto =
+  | "agendamento_criado"
+  | "confirmado_admin"
+  | "cancelado"
+  | "confirmacao_cliente"
+  | "confirmacao_resposta"
 export type WhatsappMensagemStatus = "pendente" | "enviado" | "falhou"
 
 export interface WhatsappMensagem {

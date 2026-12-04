@@ -1,4 +1,12 @@
 export type AgendamentoStatus = "PENDENTE" | "CONFIRMADO" | "CANCELADO"
+export type ConfirmacaoCliente = "confirmado" | "cancelado" | "aguardando"
+
+export function rotuloConfirmacaoCliente(valor: ConfirmacaoCliente | null | undefined) {
+  if (valor === "confirmado") return "Cliente confirmou presença"
+  if (valor === "cancelado") return "Cliente cancelou"
+  if (valor === "aguardando") return "Aguardando confirmação do cliente"
+  return null
+}
 
 export interface AgendamentoServico {
   nome: string
@@ -24,6 +32,7 @@ export interface Agendamento {
   data_hora_fim: string
   status: AgendamentoStatus
   status_confirmacao: string | null
+  confirmacao_cliente?: ConfirmacaoCliente | null
   notas_internas: string | null
   created_at?: string
 }

@@ -33,6 +33,9 @@ export type ScannedRoutes = {
     'servicos.public_index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public_slots.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public_bookings.store': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'public_confirmacao.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'public_confirmacao.responder': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'internal_whatsapp.incoming': { paramsTuple?: []; params?: {} }
     'servicos.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'servicos.store': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'servicos.update': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
@@ -49,6 +52,7 @@ export type ScannedRoutes = {
     'admin_whatsapp.conectar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_whatsapp.desconectar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_whatsapp.mensagens': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'admin_whatsapp.update_confirmacao': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
   }
   GET: {
     'user_notifications.index': { paramsTuple?: []; params?: {} }
@@ -65,6 +69,7 @@ export type ScannedRoutes = {
     'portfolio.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'servicos.public_index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public_slots.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'public_confirmacao.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'servicos.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_dashboard.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_agenda.show': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
@@ -89,6 +94,7 @@ export type ScannedRoutes = {
     'portfolio.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'servicos.public_index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public_slots.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'public_confirmacao.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'servicos.index': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_dashboard.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_agenda.show': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
@@ -108,6 +114,8 @@ export type ScannedRoutes = {
     'users.store': { paramsTuple?: []; params?: {} }
     'portfolio.store': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public_bookings.store': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'public_confirmacao.responder': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'internal_whatsapp.incoming': { paramsTuple?: []; params?: {} }
     'servicos.store': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_agenda.manual': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'admin_whatsapp.conectar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -119,6 +127,7 @@ export type ScannedRoutes = {
     'support_tickets.mark_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'support_tickets.update_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_agenda.update_status': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
+    'admin_whatsapp.update_confirmacao': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
   }
   PUT: {
     'profile.update': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }

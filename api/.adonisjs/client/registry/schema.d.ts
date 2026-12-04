@@ -355,6 +355,42 @@ export interface Registry {
       errorResponse: unknown
     }
   }
+  'public_confirmacao.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/public/confirmacao/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'public_confirmacao.responder': {
+    methods: ["POST"]
+    pattern: '/api/public/confirmacao/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'internal_whatsapp.incoming': {
+    methods: ["POST"]
+    pattern: '/api/internal/whatsapp/incoming'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
   'servicos.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/admin/:slug/servicos'
@@ -538,6 +574,18 @@ export interface Registry {
   'admin_whatsapp.mensagens': {
     methods: ["GET","HEAD"]
     pattern: '/api/admin/:slug/whatsapp/mensagens'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'admin_whatsapp.update_confirmacao': {
+    methods: ["PATCH"]
+    pattern: '/api/admin/:slug/whatsapp/confirmacao'
     types: {
       body: {}
       paramsTuple: [ParamValue]

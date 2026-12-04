@@ -38,6 +38,11 @@ export function serializeAgendamentoListItem(a: Agendamento) {
     data_hora_fim: a.dataHoraFim.toISO()!,
     status: a.status,
     status_confirmacao: a.statusConfirmacao,
+    confirmacao_cliente: a.confirmacaoCliente
+      ? a.confirmacaoCliente
+      : a.confirmacaoSolicitadaEm
+        ? 'aguardando'
+        : null,
     notas_internas: a.notasInternas,
   }
 }

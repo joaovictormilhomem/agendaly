@@ -75,9 +75,20 @@ export function NotificationBell({ slug }: { slug: string }) {
         )}
         <ul className="max-h-[min(24rem,60vh)] divide-y overflow-y-auto">
           {notifications.data?.items.map((item) => {
-            const booking = item.kind === "BOOKING_CREATED"
-            const Icon = booking ? Calendar : Headset
-            const target = booking ? `agenda?agendamento=${item.target_id}` : `ajuda/${item.target_id}`
+            const agendamento =
+              item.kind === "BOOKING_CREATED" ||
+              item.kind === "BOOKING_CLIENT_CONFIRMED" ||
+              item.kind === "BOOKING_CLIENT_CANCELLED"
+            const Icon = agendamento ? Calendar : Headset
+            const target = agendamento ? `agenda?agendamento=${item.target_id}` : `ajuda/${item.target_id}`
+            const titulo =
+              item.kind === "BOOKING_CREATED"
+                ? "Novo agendamento"
+                : item.kind === "BOOKING_CLIENT_CONFIRMED"
+                  ? "Cliente confirmou"
+                  : item.kind === "BOOKING_CLIENT_CANCELLED"
+                    ? "Cliente cancelou"
+                    : "Status do chamado atualizado"
             return (
               <li key={item.id}>
                 <Link
@@ -90,7 +101,7 @@ export function NotificationBell({ slug }: { slug: string }) {
                 >
                   <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-semibold">{booking ? "Novo agendamento" : "Status do chamado atualizado"}</p>
+                    <p className="text-sm font-semibold">{titulo}</p>
                     <p className="break-words text-sm">{item.description}</p>
                     <time dateTime={item.created_at} className="block text-xs text-muted-foreground">{dateFormat.format(new Date(item.created_at))}</time>
                   </div>

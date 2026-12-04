@@ -59,7 +59,7 @@ export class AgendamentoIncrementoSchema extends BaseModel {
 }
 
 export class AgendamentoSchema extends BaseModel {
-  static $columns = ['clienteEmail', 'clienteNome', 'clienteWhatsapp', 'createdAt', 'dataHoraFim', 'dataHoraInicio', 'id', 'notasInternas', 'servicoId', 'status', 'statusConfirmacao', 'updatedAt', 'userId'] as const
+  static $columns = ['clienteEmail', 'clienteNome', 'clienteWhatsapp', 'confirmacaoCliente', 'confirmacaoSolicitadaEm', 'confirmacaoToken', 'createdAt', 'dataHoraFim', 'dataHoraInicio', 'id', 'notasInternas', 'servicoId', 'status', 'statusConfirmacao', 'updatedAt', 'userId'] as const
   $columns = AgendamentoSchema.$columns
   @column()
   declare clienteEmail: string | null
@@ -67,6 +67,12 @@ export class AgendamentoSchema extends BaseModel {
   declare clienteNome: string
   @column()
   declare clienteWhatsapp: string
+  @column()
+  declare confirmacaoCliente: string | null
+  @column.dateTime()
+  declare confirmacaoSolicitadaEm: DateTime | null
+  @column()
+  declare confirmacaoToken: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()
@@ -160,12 +166,14 @@ export class BookingAttemptSchema extends BaseModel {
 }
 
 export class ConfiguracoeSchema extends BaseModel {
-  static $columns = ['bannerSubtitulo', 'bannerTitulo', 'corPrincipal', 'corSecundaria', 'createdAt', 'endereco', 'especialidade', 'heroSubtitulo', 'heroTitulo', 'heroTituloDestaque', 'id', 'instagram', 'logoUrl', 'nomeExibicao', 'nomeProfissional', 'primeiraVisita', 'tagline', 'updatedAt', 'userId', 'whatsapp'] as const
+  static $columns = ['bannerSubtitulo', 'bannerTitulo', 'confirmacaoClienteHoras', 'corPrincipal', 'corSecundaria', 'createdAt', 'endereco', 'especialidade', 'heroSubtitulo', 'heroTitulo', 'heroTituloDestaque', 'id', 'instagram', 'logoUrl', 'nomeExibicao', 'nomeProfissional', 'primeiraVisita', 'tagline', 'updatedAt', 'userId', 'whatsapp'] as const
   $columns = ConfiguracoeSchema.$columns
   @column()
   declare bannerSubtitulo: string | null
   @column()
   declare bannerTitulo: string | null
+  @column()
+  declare confirmacaoClienteHoras: number | null
   @column()
   declare corPrincipal: string
   @column()

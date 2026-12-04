@@ -53,6 +53,13 @@ export interface ApiDefinition {
   publicBookings: {
     store: typeof routes['public_bookings.store']
   }
+  publicConfirmacao: {
+    show: typeof routes['public_confirmacao.show']
+    responder: typeof routes['public_confirmacao.responder']
+  }
+  internalWhatsapp: {
+    incoming: typeof routes['internal_whatsapp.incoming']
+  }
   adminDashboard: {
     show: typeof routes['admin_dashboard.show']
   }
@@ -74,5 +81,6 @@ export interface ApiDefinition {
     conectar: typeof routes['admin_whatsapp.conectar']
     desconectar: typeof routes['admin_whatsapp.desconectar']
     mensagens: typeof routes['admin_whatsapp.mensagens']
+    updateConfirmacao: typeof routes['admin_whatsapp.update_confirmacao']
   }
 }

@@ -91,6 +91,7 @@ async function startSession(userId) {
   client.on('ready', () => {
     entry.state = 'ready'
     entry.qrDataUrl = null
+    console.log(`sessão pronta ${userId}`)
   })
 
   client.on('auth_failure', (msg) => {
@@ -102,6 +103,10 @@ async function startSession(userId) {
     entry.state = 'disconnected'
     entry.qrDataUrl = null
     await destroyEntryClient(entry)
+  })
+
+  client.on('message_create', (msg) => {
+    void encaminharResposta(userId, client, msg)
   })
 
   entry.client = client
@@ -274,6 +279,132 @@ async function sendWithBestChatId(client, digits, message) {
     }
   }
   return null
+}
+
+const API_URL = (process.env.API_URL || 'http://localhost:3333').replace(/\/$/, '')
+
+const RESPOSTAS = new Set([
+  '1',
+  '2',
+  'sim',
+  'nao',
+  'confirmar',
+  'confirmo',
+  'confirmado',
+  'confirme',
+  'cancelar',
+  'cancelo',
+  'cancelado',
+  'cancele',
+])
+
+function pareceResposta(texto) {
+  const normalizado = texto
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]/g, '')
+  return RESPOSTAS.has(normalizado)
+}
+
+/**
+ * @param {import('whatsapp-web.js').Client} client
+ * @param {string} jid
+ */
+async function numeroDoJid(client, jid) {
+  const origem = String(jid || '')
+  if (!origem || origem.endsWith('@g.us') || origem === 'status@broadcast') return ''
+
+  if (origem.endsWith('@lid') && typeof client.getContactLidAndPhone === 'function') {
+    try {
+      const rows = await client.getContactLidAndPhone([origem])
+      const row = Array.isArray(rows) ? rows[0] : rows
+      const numero = String(row?.pn || '').replace(/\D/g, '')
+      if (numero) return numero
+    } catch {
+      /* o jid ainda pode ter o telefone */
+    }
+  }
+
+  const bruto = origem.split('@')[0].replace(/\D/g, '')
+  if (bruto.length >= 10 && bruto.length <= 15) return bruto
+  return ''
+}
+
+/**
+ * Encaminha 1 ou 2 para a API. Também vale quando a resposta sai do próprio
+ * aparelho conectado, no chat do cliente.
+ * @param {string} userId
+ * @param {import('whatsapp-web.js').Client} client
+ * @param {import('whatsapp-web.js').Message} msg
+ */
+async function encaminharResposta(userId, client, msg) {
+  try {
+    const texto = String(msg.body || '').trim()
+    if (!texto || !pareceResposta(texto)) return
+
+    const jid = msg.fromMe ? String(msg.to || '') : String(msg.from || '')
+    if (jid.endsWith('@g.us') || jid === 'status@broadcast') return
+    console.log(`resposta "${texto}" fromMe=${Boolean(msg.fromMe)} jid=${jid}`)
+
+    let numero = await numeroDoJid(client, jid)
+    if (!numero && !msg.fromMe) {
+      try {
+        const contato = await msg.getContact()
+        numero = String(contato?.number || '').replace(/\D/g, '')
+      } catch {
+        /* segue sem o contato */
+      }
+    }
+    if (!numero) {
+      console.log(`resposta sem telefone jid=${jid}`)
+      return
+    }
+
+    let quotedMessageId = null
+    try {
+      if (msg.hasQuotedMsg) {
+        const citada = await msg.getQuotedMessage()
+        quotedMessageId = citada?.id?._serialized ?? null
+      }
+    } catch {
+      /* segue sem a citação */
+    }
+
+    const pedido = {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${BRIDGE_SECRET}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        numero,
+        texto,
+        quoted_message_id: quotedMessageId,
+      }),
+      signal: AbortSignal.timeout(20_000),
+    }
+    let res
+    let ultimaFalha
+    for (let tentativa = 1; tentativa <= 3; tentativa++) {
+      try {
+        res = await fetch(`${API_URL}/api/internal/whatsapp/incoming`, pedido)
+        break
+      } catch (err) {
+        ultimaFalha = err
+        if (tentativa < 3) await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+    }
+    if (!res) throw ultimaFalha
+    if (!res.ok) {
+      const detalhe = await res.text().catch(() => '')
+      console.error(`falha ao registrar resposta do cliente ${userId}`, res.status, detalhe.slice(0, 300))
+    }
+  } catch (err) {
+    console.error(`falha ao encaminhar resposta do cliente ${userId}`, err)
+  }
 }
 
 app.post('/send', async (req, res) => {

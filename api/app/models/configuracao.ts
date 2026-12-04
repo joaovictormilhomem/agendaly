@@ -60,6 +60,10 @@ export default class Configuracao extends BaseModel {
   @column()
   declare primeiraVisita: boolean
 
+  /** Horas antes do horário para pedir confirmação ao cliente. Null desliga o envio. */
+  @column()
+  declare confirmacaoClienteHoras: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

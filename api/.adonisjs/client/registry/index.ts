@@ -180,6 +180,24 @@ const routes = {
     tokens: [{"old":"/api/public/:slug/agendar","type":0,"val":"api","end":""},{"old":"/api/public/:slug/agendar","type":0,"val":"public","end":""},{"old":"/api/public/:slug/agendar","type":1,"val":"slug","end":""},{"old":"/api/public/:slug/agendar","type":0,"val":"agendar","end":""}],
     types: placeholder as Registry['public_bookings.store']['types'],
   },
+  'public_confirmacao.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/public/confirmacao/:token',
+    tokens: [{"old":"/api/public/confirmacao/:token","type":0,"val":"api","end":""},{"old":"/api/public/confirmacao/:token","type":0,"val":"public","end":""},{"old":"/api/public/confirmacao/:token","type":0,"val":"confirmacao","end":""},{"old":"/api/public/confirmacao/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['public_confirmacao.show']['types'],
+  },
+  'public_confirmacao.responder': {
+    methods: ["POST"],
+    pattern: '/api/public/confirmacao/:token',
+    tokens: [{"old":"/api/public/confirmacao/:token","type":0,"val":"api","end":""},{"old":"/api/public/confirmacao/:token","type":0,"val":"public","end":""},{"old":"/api/public/confirmacao/:token","type":0,"val":"confirmacao","end":""},{"old":"/api/public/confirmacao/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['public_confirmacao.responder']['types'],
+  },
+  'internal_whatsapp.incoming': {
+    methods: ["POST"],
+    pattern: '/api/internal/whatsapp/incoming',
+    tokens: [{"old":"/api/internal/whatsapp/incoming","type":0,"val":"api","end":""},{"old":"/api/internal/whatsapp/incoming","type":0,"val":"internal","end":""},{"old":"/api/internal/whatsapp/incoming","type":0,"val":"whatsapp","end":""},{"old":"/api/internal/whatsapp/incoming","type":0,"val":"incoming","end":""}],
+    types: placeholder as Registry['internal_whatsapp.incoming']['types'],
+  },
   'servicos.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/admin/:slug/servicos',
@@ -275,6 +293,12 @@ const routes = {
     pattern: '/api/admin/:slug/whatsapp/mensagens',
     tokens: [{"old":"/api/admin/:slug/whatsapp/mensagens","type":0,"val":"api","end":""},{"old":"/api/admin/:slug/whatsapp/mensagens","type":0,"val":"admin","end":""},{"old":"/api/admin/:slug/whatsapp/mensagens","type":1,"val":"slug","end":""},{"old":"/api/admin/:slug/whatsapp/mensagens","type":0,"val":"whatsapp","end":""},{"old":"/api/admin/:slug/whatsapp/mensagens","type":0,"val":"mensagens","end":""}],
     types: placeholder as Registry['admin_whatsapp.mensagens']['types'],
+  },
+  'admin_whatsapp.update_confirmacao': {
+    methods: ["PATCH"],
+    pattern: '/api/admin/:slug/whatsapp/confirmacao',
+    tokens: [{"old":"/api/admin/:slug/whatsapp/confirmacao","type":0,"val":"api","end":""},{"old":"/api/admin/:slug/whatsapp/confirmacao","type":0,"val":"admin","end":""},{"old":"/api/admin/:slug/whatsapp/confirmacao","type":1,"val":"slug","end":""},{"old":"/api/admin/:slug/whatsapp/confirmacao","type":0,"val":"whatsapp","end":""},{"old":"/api/admin/:slug/whatsapp/confirmacao","type":0,"val":"confirmacao","end":""}],
+    types: placeholder as Registry['admin_whatsapp.update_confirmacao']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

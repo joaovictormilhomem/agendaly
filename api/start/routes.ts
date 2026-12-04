@@ -23,6 +23,8 @@ import AdminWhatsappController from '#controllers/admin_whatsapp_controller'
 import PortfolioController from '#controllers/portfolio_controller'
 import SupportTicketsController from '#controllers/support_tickets_controller'
 import UserNotificationsController from '#controllers/user_notifications_controller'
+import PublicConfirmacaoController from '#controllers/public_confirmacao_controller'
+import InternalWhatsappController from '#controllers/internal_whatsapp_controller'
 
 router.get('/', () => {
   return { hello: 'world' }
@@ -104,6 +106,9 @@ router.get('/api/public/:slug/servicos', [ServicosController, 'publicIndex'])
 // Slots e agendamento — público (BE-6, BE-7)
 router.get('/api/public/:slug/slots', [PublicSlotsController, 'index'])
 router.post('/api/public/:slug/agendar', [PublicBookingsController, 'store'])
+router.get('/api/public/confirmacao/:token', [PublicConfirmacaoController, 'show'])
+router.post('/api/public/confirmacao/:token', [PublicConfirmacaoController, 'responder'])
+router.post('/api/internal/whatsapp/incoming', [InternalWhatsappController, 'incoming'])
 
 // Serviços — admin
 router
@@ -172,4 +177,8 @@ router
 
 router
   .get('/api/admin/:slug/whatsapp/mensagens', [AdminWhatsappController, 'mensagens'])
+  .use(middleware.jwtAuth())
+
+router
+  .patch('/api/admin/:slug/whatsapp/confirmacao', [AdminWhatsappController, 'updateConfirmacao'])
   .use(middleware.jwtAuth())

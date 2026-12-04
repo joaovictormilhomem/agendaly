@@ -16,6 +16,7 @@ import { DisponibilidadePage } from "@/pages/admin/DisponibilidadePage"
 import { WhatsappPage } from "@/pages/admin/WhatsappPage"
 import { LandingPage } from "@/pages/public/LandingPage"
 import { AgendarPage } from "@/pages/public/AgendarPage"
+import { ConfirmarAgendamentoPage } from "@/pages/public/ConfirmarAgendamentoPage"
 
 export const router = createBrowserRouter([
   {
@@ -62,6 +63,10 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/login" replace />,
+  },
+  {
+    path: "/confirmar/:token",
+    element: <ConfirmarAgendamentoPage />,
   },
   {
     path: ":slug",

@@ -3,14 +3,15 @@ import { DateTime } from 'luxon'
 import crypto from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Agendamento from '#models/agendamento'
+import User from '#models/user'
 import AgendamentoCancelamento from '#models/agendamento_cancelamento'
-import Disponibilidade from '#models/disponibilidade'
 import WhatsappMensagem from '#models/whatsapp_mensagem'
 import { createUserNotification } from '#services/user_notifications_service'
 import NotificacaoAgendamentoService from '#services/notificacao_agendamento_service'
-import { AGENDA_TIME_ZONE, invalidateSlotCacheForUser } from '#services/slot_engine_service'
+import SlotEngineService, { AGENDA_TIME_ZONE, invalidateSlotCacheForUser } from '#services/slot_engine_service'
 
 const notificacao = new NotificacaoAgendamentoService()
+const slotEngine = new SlotEngineService()
 
 export type AcaoConfirmacao = 'confirmar' | 'cancelar'
 
@@ -81,7 +82,7 @@ export async function aplicarRespostaConfirmacao(
   }
 
   if (ag.status === 'PENDENTE') {
-    const ocupado = await horarioOcupado(ag, trx)
+    const ocupado = await slotEngine.confirmacaoConflita(ag, trx)
     if (ocupado) return { erro: 'ocupado', ag }
     ag.status = 'CONFIRMADO'
     ag.statusConfirmacao = 'confirmado_pelo_cliente'
@@ -110,6 +111,7 @@ export async function receberRespostaWhatsapp(entrada: {
   if (!candidato) return { tratado: false }
 
   const resultado = await db.transaction(async (trx) => {
+    await User.query({ client: trx }).where('id', entrada.userId).forUpdate().first()
     const ag = await Agendamento.query({ client: trx })
       .where('id', candidato.id)
       .forUpdate()
@@ -182,25 +184,3 @@ function semNonoDigito(nacional: string) {
   return nacional
 }
 
-function rangesOverlap(a0: DateTime, a1: DateTime, b0: DateTime, b1: DateTime) {
-  return a0 < b1 && b0 < a1
-}
-
-async function horarioOcupado(ag: Agendamento, trx: TransactionClientContract) {
-  const disp = await Disponibilidade.query({ client: trx }).where('user_id', ag.userId).first()
-  const intervalo = disp?.intervaloAtendimentoMinutos ?? 0
-  const inicioBusca = ag.dataHoraInicio.minus({ minutes: intervalo })
-  const fimBusca = ag.dataHoraFim.plus({ minutes: intervalo })
-  const outros = await Agendamento.query({ client: trx })
-    .where('user_id', ag.userId)
-    .whereNot('id', ag.id)
-    .where('status', 'CONFIRMADO')
-    .where('data_hora_inicio', '<', fimBusca.toISO()!)
-    .where('data_hora_fim', '>', inicioBusca.toISO()!)
-
-  const c0 = ag.dataHoraInicio
-  const c1 = ag.dataHoraFim.plus({ minutes: intervalo })
-  return outros.some((outro) =>
-    rangesOverlap(c0, c1, outro.dataHoraInicio, outro.dataHoraFim.plus({ minutes: intervalo }))
-  )
-}

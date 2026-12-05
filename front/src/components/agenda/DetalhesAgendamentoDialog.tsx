@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
+import { toast } from "sonner"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Phone, Mail, Clock, CalendarDays, CheckCircle2 } from "lucide-react"
@@ -57,8 +59,10 @@ export function DetalhesAgendamentoDialog({ agendamento, open, onOpenChange, slu
       })
       return { previousEntries }
     },
-    onError: (_e, _v, ctx) => {
+    onError: (err, _v, ctx) => {
       ctx?.previousEntries?.forEach(([key, data]) => qc.setQueryData(key, data))
+      const data = isAxiosError(err) ? (err.response?.data as { message?: string } | undefined) : undefined
+      toast.error(data?.message ?? "Não foi possível confirmar este horário.")
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dashboard", slug] })

@@ -2,8 +2,9 @@ import { DEFAULT_DIAS } from '#constants/disponibilidade_defaults'
 import Agendamento from '#models/agendamento'
 import BloqueioAgenda from '#models/bloqueio_agenda'
 import Disponibilidade from '#models/disponibilidade'
+import User from '#models/user'
 import type Servico from '#models/servico'
-import type User from '#models/user'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import crypto from 'node:crypto'
 
@@ -51,11 +52,6 @@ function rangesOverlap(a0: DateTime, a1: DateTime, b0: DateTime, b1: DateTime): 
   return a0 < b1 && b0 < a1
 }
 
-function isPendenteAtivo(a: Agendamento, now: DateTime): boolean {
-  if (a.status !== 'PENDENTE') return false
-  return a.createdAt > now.minus({ minutes: 10 })
-}
-
 function agendamentoInflatedEnd(a: Agendamento, intervaloAposMin: number): DateTime {
   return a.dataHoraFim.plus({ minutes: intervaloAposMin })
 }
@@ -70,8 +66,8 @@ export type SlotMode = 'public' | 'manual'
 export default class SlotEngineService {
   /**
    * BE-6: slots livres a partir da disponibilidade (grid + intervalos do dia).
-   * `mode=manual` usa os mesmos turnos configurados; ignora bloqueio de agenda e, na checagem de choque,
-   * considera só CONFIRMADOS (PENDENTE não bloqueia o agendamento manual na grade).
+   * `mode=manual` usa os mesmos turnos e ignora bloqueio de agenda.
+   * Pedido pendente e agendamento confirmado ocupam o horário até serem cancelados.
    */
   async computeSlots(params: {
     user: User
@@ -125,11 +121,7 @@ export default class SlotEngineService {
       })
       .whereIn('status', ['CONFIRMADO', 'PENDENTE'])
 
-    const ativos = agendamentos.filter((a) => {
-      if (a.status === 'CANCELADO') return false
-      if (a.status === 'CONFIRMADO') return true
-      return isPendenteAtivo(a, DateTime.utc())
-    })
+    const ativos = agendamentos
 
     const bloqueioNoDia =
       mode === 'public'
@@ -167,8 +159,7 @@ export default class SlotEngineService {
       }
     }
 
-    const bloqueadores =
-      mode === 'manual' ? ativos.filter((a) => a.status === 'CONFIRMADO') : ativos
+    const bloqueadores = ativos
 
     const result: { hora: string; disponivel: boolean }[] = []
 
@@ -212,10 +203,8 @@ export default class SlotEngineService {
     const duracao = params.duracaoMinutos ?? params.servico.duracaoMinutos
     const c0 = inicioUtc
     const c1 = inicioUtc.plus({ minutes: duracao + intervaloAposMinutos })
-    const now = DateTime.utc()
     for (const a of bloqueadores) {
       if (a.status === 'CANCELADO') continue
-      if (a.status === 'PENDENTE' && !isPendenteAtivo(a, now)) continue
       if (a.status === 'PENDENTE' || a.status === 'CONFIRMADO') {
         const a0 = a.dataHoraInicio
         const a1 = agendamentoInflatedEnd(a, intervaloAposMinutos)
@@ -348,7 +337,33 @@ export default class SlotEngineService {
     })
   }
 
-  /** BE-9 manual: retorna true se sobrepõe algum CONFIRMADO (inclui buffer após término). */
+  /**
+   * Impede confirmar um pedido em cima de outro horário pendente ou confirmado.
+   * Trava a profissional para duas confirmações simultâneas não passarem juntas.
+   */
+  async confirmacaoConflita(ag: Agendamento, trx: TransactionClientContract): Promise<boolean> {
+    await User.query({ client: trx }).where('id', ag.userId).forUpdate().first()
+
+    const disp = await Disponibilidade.query({ client: trx }).where('user_id', ag.userId).first()
+    const intervalo = disp?.intervaloAtendimentoMinutos ?? 0
+    const inicioBusca = ag.dataHoraInicio.minus({ minutes: intervalo })
+    const fimBusca = ag.dataHoraFim.plus({ minutes: intervalo })
+    const outros = await Agendamento.query({ client: trx })
+      .where('user_id', ag.userId)
+      .whereNot('id', ag.id)
+      .whereIn('status', ['CONFIRMADO', 'PENDENTE'])
+      .where('data_hora_inicio', '<', fimBusca.toISO()!)
+      .where('data_hora_fim', '>', inicioBusca.toISO()!)
+      .forUpdate()
+
+    const c0 = ag.dataHoraInicio
+    const c1 = ag.dataHoraFim.plus({ minutes: intervalo })
+    return outros.some((outro) =>
+      rangesOverlap(c0, c1, outro.dataHoraInicio, agendamentoInflatedEnd(outro, intervalo))
+    )
+  }
+
+  /** Retorna true se sobrepõe algum horário pendente ou confirmado (inclui buffer após término). */
   async conflitaManualComConfirmado(params: {
     userId: string
     inicioUtc: DateTime
@@ -358,7 +373,7 @@ export default class SlotEngineService {
     const { userId, inicioUtc, fimUtc, intervaloAposMinutos } = params
     const list = await Agendamento.query()
       .where('user_id', userId)
-      .where('status', 'CONFIRMADO')
+      .whereIn('status', ['CONFIRMADO', 'PENDENTE'])
       .where('data_hora_inicio', '<', fimUtc.plus({ minutes: intervaloAposMinutos }).toISO()!)
       .where('data_hora_fim', '>', inicioUtc.minus({ minutes: intervaloAposMinutos }).toISO()!)
 

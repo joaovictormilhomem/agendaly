@@ -20,8 +20,8 @@ function parseIncrementoIds(raw: unknown): string[] {
 
 export default class AdminSlotsController {
   /**
-   * Slots para agendamento manual (BE-9): mesmos turnos da disponibilidade; ignora bloqueio de agenda;
-   * na grade só remove choque com CONFIRMADOS (PENDENTE não bloqueia).
+   * Slots para agendamento manual: mesmos turnos da disponibilidade; ignora bloqueio de agenda.
+   * Pedido pendente e agendamento confirmado ocupam o horário.
    */
   async index({ params, request, authJwt, response }: HttpContext) {
     const user = await findUserAndAuthorize(params.slug, authJwt, response)

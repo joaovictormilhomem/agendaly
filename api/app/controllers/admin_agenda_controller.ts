@@ -14,6 +14,7 @@ import SlotEngineService, {
 } from '#services/slot_engine_service'
 import { agendaManualValidator, agendaStatusValidator } from '#validators/agenda_admin'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import crypto from 'node:crypto'
 
@@ -170,7 +171,7 @@ export default class AdminAgendaController {
       intervaloAposMinutos: intervaloApos,
     })
     if (conflito) {
-      return response.conflict({ message: 'Horário conflita com agendamento confirmado' })
+      return response.conflict({ message: 'Horário já está ocupado por outro agendamento' })
     }
 
     const ag = await Agendamento.create({
@@ -257,14 +258,37 @@ export default class AdminAgendaController {
         await ag.load('incrementos', (q) => q.preload('adicionais'))
         return response.ok(serializeAgendamentoListItem(ag))
       }
-      ag.status = 'CONFIRMADO'
-      ag.statusConfirmacao = 'confirmado_cliente'
-      await ag.save()
+
+      const confirmado = await db.transaction(async (trx) => {
+        await User.query({ client: trx }).where('id', user.id).forUpdate().first()
+        const atual = await Agendamento.query({ client: trx })
+          .where('id', ag.id)
+          .where('user_id', user.id)
+          .forUpdate()
+          .first()
+        if (!atual || atual.status === 'CANCELADO') return { erro: 'cancelado' as const }
+        if (atual.status === 'CONFIRMADO') return { erro: null, ag: atual, mudou: false }
+        if (await slotEngine.confirmacaoConflita(atual, trx)) return { erro: 'ocupado' as const }
+        atual.status = 'CONFIRMADO'
+        atual.statusConfirmacao = 'confirmado_cliente'
+        await atual.useTransaction(trx).save()
+        return { erro: null, ag: atual, mudou: true }
+      })
+
+      if (confirmado.erro === 'cancelado') {
+        return response.badRequest({ message: 'Não é possível confirmar agendamento cancelado' })
+      }
+      if (confirmado.erro === 'ocupado') {
+        return response.conflict({
+          message: 'Este horário não está mais disponível. Outro agendamento já ocupa esse intervalo.',
+        })
+      }
+
       invalidateSlotCacheForUser(user.id)
-      await ag.load('servico')
-      await ag.load('incrementos', (q) => q.preload('adicionais'))
-      await notificacao.agendamentoConfirmadoPeloAdmin(ag)
-      return response.ok(serializeAgendamentoListItem(ag))
+      await confirmado.ag!.load('servico')
+      await confirmado.ag!.load('incrementos', (q) => q.preload('adicionais'))
+      if (confirmado.mudou) await notificacao.agendamentoConfirmadoPeloAdmin(confirmado.ag!)
+      return response.ok(serializeAgendamentoListItem(confirmado.ag!))
     }
 
     return response.badRequest({ message: 'Status inválido' })

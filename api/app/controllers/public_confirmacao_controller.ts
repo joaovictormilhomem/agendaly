@@ -1,4 +1,5 @@
 import Agendamento from '#models/agendamento'
+import User from '#models/user'
 import { aplicarRespostaConfirmacao } from '#services/resposta_confirmacao_service'
 import { invalidateSlotCacheForUser } from '#services/slot_engine_service'
 import { confirmacaoRespostaValidator } from '#validators/confirmacao_cliente'
@@ -33,8 +34,13 @@ export default class PublicConfirmacaoController {
     const body = await request.validateUsing(confirmacaoRespostaValidator)
 
     const resultado = await db.transaction(async (trx) => {
-      const ag = await Agendamento.query({ client: trx })
+      const previa = await Agendamento.query({ client: trx })
         .where('confirmacao_token', params.token)
+        .first()
+      if (!previa) return { erro: 'nao_encontrado' as const }
+      await User.query({ client: trx }).where('id', previa.userId).forUpdate().first()
+      const ag = await Agendamento.query({ client: trx })
+        .where('id', previa.id)
         .forUpdate()
         .preload('servico')
         .first()

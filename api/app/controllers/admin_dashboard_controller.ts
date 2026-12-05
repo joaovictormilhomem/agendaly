@@ -22,10 +22,6 @@ async function findUserAndAuthorize(
   return user
 }
 
-function isPendenteAtivo(createdAt: DateTime): boolean {
-  return createdAt > DateTime.utc().minus({ minutes: 10 })
-}
-
 export default class AdminDashboardController {
   async show({ params, authJwt, response }: HttpContext) {
     const user = await findUserAndAuthorize(params.slug, authJwt, response)
@@ -78,17 +74,7 @@ export default class AdminDashboardController {
       .orderBy('data_hora_inicio', 'asc')
       .limit(20)
 
-    let proximo: Agendamento | null = null
-    for (const a of futuros) {
-      if (a.status === 'CONFIRMADO') {
-        proximo = a
-        break
-      }
-      if (a.status === 'PENDENTE' && isPendenteAtivo(a.createdAt)) {
-        proximo = a
-        break
-      }
-    }
+    const proximo = futuros[0] ?? null
 
     const receita = confirmadosMes.reduce((s, a) => {
       const incs = a.incrementos ?? []

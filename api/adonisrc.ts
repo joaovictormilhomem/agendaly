@@ -104,7 +104,7 @@ export default defineConfig({
   | the production build.
   |
   */
-  metaFiles: [],
+  metaFiles: [{ pattern: '.env', reloadServer: false }],
 
   hooks: {
     init: [
